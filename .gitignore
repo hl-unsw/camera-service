@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+dist/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Logs
+*.log
+
+# Testing
+test_snapshot*.jpg
+snapshot*.jpg
+*.mjpeg
+
+# Temporary files
+/tmp/
+*.tmp
+
+# Environment variables (if you add them later)
+.env
+.env.local

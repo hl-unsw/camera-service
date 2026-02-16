@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>摄像头流测试</title>
+    <meta charset="utf-8">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .video-container {
+            text-align: center;
+            margin: 20px 0;
+            background: #000;
+            border-radius: 5px;
+            padding: 10px;
+        }
+        img {
+            max-width: 100%;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+        }
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #2196F3;
+        }
+        .status {
+            text-align: center;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status.connected {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+        .status.error {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #1976D2;
+        }
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📹 摄像头流实时测试</h1>
+
+        <div class="info">
+            <strong>🔑 Token:</strong> <code>-xoNaQZ_TwTcFCnCYvyIi7PK-rUJGneTmfyyjfN8LbM</code>
+        </div>
+
+        <div class="info">
+            <strong>📡 服务器:</strong> http://192.168.80.98:8000
+        </div>
+
+        <div id="status" class="status connected">
+            ✅ 准备就绪
+        </div>
+
+        <div class="controls">
+            <button onclick="startStream()">▶️ 开始播放</button>
+            <button onclick="stopStream()">⏸️ 停止播放</button>
+            <button onclick="takeSnapshot()">📸 截图</button>
+        </div>
+
+        <div class="video-container">
+            <img id="stream" src="" alt="视频流将在这里显示" style="display:none;">
+            <div id="placeholder" style="color:#888; padding:100px 0;">
+                点击"开始播放"按钮查看实时视频流
+            </div>
+        </div>
+
+        <div class="info" id="stats" style="display:none;">
+            <strong>📊 统计信息:</strong>
+            <ul id="statsList">
+                <li>帧数: <span id="frameCount">0</span></li>
+                <li>运行时间: <span id="runtime">0</span> 秒</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const SERVER = 'http://192.168.80.98:8000';
+        const TOKEN = '-xoNaQZ_TwTcFCnCYvyIi7PK-rUJGneTmfyyjfN8LbM';
+
+        let frameCount = 0;
+        let startTime = null;
+        let statsInterval = null;
+
+        function updateStatus(message, isError = false) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = 'status ' + (isError ? 'error' : 'connected');
+        }
+
+        function startStream() {
+            const img = document.getElementById('stream');
+            const placeholder = document.getElementById('placeholder');
+            const stats = document.getElementById('stats');
+
+            // 设置视频流URL
+            img.src = `${SERVER}/stream?token=${TOKEN}&t=${Date.now()}`;
+            img.style.display = 'block';
+            placeholder.style.display = 'none';
+            stats.style.display = 'block';
+
+            updateStatus('▶️ 正在播放视频流...');
+
+            // 开始统计
+            frameCount = 0;
+            startTime = Date.now();
+
+            if (statsInterval) clearInterval(statsInterval);
+            statsInterval = setInterval(updateStats, 1000);
+
+            // 监听错误
+            img.onerror = function() {
+                updateStatus('❌ 视频流加载失败', true);
+                stopStream();
+            };
+
+            img.onload = function() {
+                frameCount++;
+            };
+        }
+
+        function stopStream() {
+            const img = document.getElementById('stream');
+            const placeholder = document.getElementById('placeholder');
+            const stats = document.getElementById('stats');
+
+            img.src = '';
+            img.style.display = 'none';
+            placeholder.style.display = 'block';
+            stats.style.display = 'none';
+
+            updateStatus('⏸️ 已停止');
+
+            if (statsInterval) {
+                clearInterval(statsInterval);
+                statsInterval = null;
+            }
+        }
+
+        function takeSnapshot() {
+            const url = `${SERVER}/snapshot?token=${TOKEN}`;
+
+            // 下载截图
+            fetch(url)
+                .then(response => response.blob())
+                .then(blob => {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `snapshot_${Date.now()}.jpg`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+
+                    updateStatus('📸 截图已保存');
+                    setTimeout(() => updateStatus('✅ 准备就绪'), 2000);
+                })
+                .catch(error => {
+                    updateStatus('❌ 截图失败: ' + error.message, true);
+                });
+        }
+
+        function updateStats() {
+            if (startTime) {
+                const runtime = Math.floor((Date.now() - startTime) / 1000);
+                document.getElementById('runtime').textContent = runtime;
+                document.getElementById('frameCount').textContent = frameCount;
+            }
+        }
+    </script>
+</body>
+</html>
